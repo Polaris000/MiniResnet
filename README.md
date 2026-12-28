@@ -1,110 +1,80 @@
-# MiniResnet
+# MiniResNet
 
+Compact Residual Network (ResNet) architectures under **5M parameters** (less than half of [ResNet-18](https://arxiv.org/pdf/1512.03385.pdf)'s 11.2M parameters) trained on CIFAR-10. Through controlled ablations across data augmentation, normalization, cosine warmup schedules, pooling layers, and channel width reduction, test accuracy improves from **75.1%** to **83.2%** on a custom held-out test set while staying under the 5M parameter budget.
 
-### About
-The goal of this project is to explore the implementation of Residual Network (ResNet) Architectures with fewer than 5 million parameters. Efficient models are an ever-increasing focus of research and industry applications as inferencing on edge devices or other low-resource devices becomes more and more desirable. Using techniques such as data augmentation, hyperparameter tuning, and changes to the design choices of the individual residual layers, we reduce the number of total parameters to less than half of what [ResNet-18](https://arxiv.org/pdf/1512.03385.pdf) has while still achieving reasonable performance. Trained on CIFAR-10, we achieve up to 83\% test accuracy on a custom test dataset. 
+## Results
 
-### Results
+| Experiment | Custom Test Acc | Code | Checkpoint |
+| --- | ---: | --- | --- |
+| Baseline MiniResNet `[1, 1, 1, 1]` | 75.1% | [`miniresnet-baseline.ipynb`](notebooks/miniresnet-baseline.ipynb) | — |
+| AutoAugment | 77.1% | [`run.py`](miniresnet/run.py) | [`ckpt_auto_augment_cifar_10_40_epochs.pth`](miniresnet/checkpoint/ckpt_auto_augment_cifar_10_40_epochs.pth) |
+| AutoAugment + Normalization | 77.2% | [`run.py`](miniresnet/run.py) | [`ckpt_auto_augment_cifar_10_40_epochs_normalize.pth`](miniresnet/checkpoint/ckpt_auto_augment_cifar_10_40_epochs_normalize.pth) |
+| AutoAugment + Cosine Warmup | 78.2% | [`run.py`](miniresnet/run.py) | [`ckpt_auto_augment_cifar_10_40_epochs_cosine_warmup.pth`](miniresnet/checkpoint/ckpt_auto_augment_cifar_10_40_epochs_cosine_warmup.pth) |
+| AutoAugment + Cosine Warmup (Resumed) | 78.7% | [`run.py`](miniresnet/run.py) | [`ckpt_auto_augment_cifar_10_40_epochs_cosine_warmup_resume.pth`](miniresnet/checkpoint/ckpt_auto_augment_cifar_10_40_epochs_cosine_warmup_resume.pth) |
+| Sharpness Factor 4.5 | 78.2% | [`miniresnet-sharpness.ipynb`](notebooks/miniresnet-sharpness.ipynb) | — |
+| Max Pooling | 82.2% | [`miniresnet-max-pooling.ipynb`](notebooks/miniresnet-max-pooling.ipynb) | — |
+| **Channel Reduction** | **83.2%** | [`miniresnet-channels.ipynb`](notebooks/miniresnet-channels.ipynb) | — |
 
-| Experiment | Test Acc | Code | Checkpoint |
-|------------|---------|------|------------|
-| Baseline MiniResNet [1,1,1,1] | 0.751| [`miniresnet-baseline.ipynb`](https://github.com/Polaris000/MiniResnet/blob/main/notebooks/miniresnet-baseline.ipynb) |  |
-| Auto-augment | 0.771 | [`run.py`](miniresnet/run.py) | [checkpoint](miniresnet/checkpoint/ckpt_auto_augment_cifar_10_40_epochs.pth) |
-| Auto-augment + Norm | 0.772 | [`run.py`](miniresnet/run.py) | [checkpoint](miniresnet/checkpoint/ckpt_auto_augment_cifar_10_40_epochs_normalize.pth) |
-| Auto-augment + Warmup | 0.782  | [`run.py`](miniresnet/run.py) | [checkpoint](miniresnet/checkpoint/ckpt_auto_augment_cifar_10_40_epochs_cosine_warmup.pth) |
-| Auto-augment + Warmup + Retrained | 0.787 | [`run.py`](miniresnet/run.py) | [checkpoint](miniresnet/checkpoint/auto_augment_cifar_10_40_epochs_cosine_warmup_resume.pth) |
-| Sharpness Factor 4.5 | 0.782 | [`miniresnet-sharpness.ipynb`](notebooks/miniresnet-sharpness.ipynb) |  |
-| Max Pooling | 0.822 | [`miniresnet-max-pooling.ipynb`](notebooks/miniresnet-max-pooling.ipynb)|  |
-| Channel Reduction  | 0.832 | [`miniresnet-channels.ipynb`](https://github.com/Polaris000/MiniResnet/blob/main/notebooks/miniresnet-channels.ipynb) |  |
+## Quickstart
 
----
+### Environment Setup
 
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-### Usage
+### Script-Based Training & Evaluation
 
-#### Environment Setup
-1. **Install Conda**: If you haven't already, install Conda by following the instructions on the [official Conda documentation](https://docs.conda.io/projects/conda/en/latest/user-guide/install/index.html).
+Run from the `miniresnet/` directory:
 
-2. **Create a New Environment**: Open your terminal or command prompt and run the following command to create a new Conda environment. Replace `myenv` with your desired environment name.
+```bash
+cd miniresnet
+python run.py
+```
 
-    ```bash
-    conda create --name myenv
-    ```
+Experiments are configured in the `__main__` block of [`miniresnet/run.py`](miniresnet/run.py):
 
-3. **Activate the Environment**: Once the environment is created, activate it using the following command:
+```python
+if __name__ == "__main__":
+    EXPERIMENT = "auto_augment_cifar_10_40_epochs"
+    augment_config = augment_data_auto_config
+    optimizer_config = get_optimizers
 
-    ```bash
-    conda activate myenv
-    ```
+    main(EXPERIMENT, augment_config, optimizer_config)
+```
 
+- **Resuming from a checkpoint:** pass `resume=True` to `main(...)`.
+- **Evaluating a saved checkpoint:** call `main_test(EXPERIMENT, augment_config, optimizer_config, resume=True)`.
 
-4. **Install Dependencies**: Once you have your `requirements.txt` file ready, you can install all the dependencies listed in it using `pip`. Run the following command in your terminal:
+### Notebook-Based Ablations
 
-    ```bash
-    pip install -r requirements.txt
-    ```
+Open any notebook under `notebooks/` and execute cells top-down to reproduce the architecture search, pooling, sharpness, channel-reduction, and error-analysis experiments.
 
+## Repository Structure
 
-#### Running Notebook-based Experiments
-Some of the experiments above were run via notebooks. Simply follow the general setup steps, then run the notebooks top-down.
+```text
+.
+├── miniresnet/
+│   ├── model.py           # ResidualBlock and MiniResNet architecture definitions
+│   ├── process.py         # CIFAR-10 preprocessing and AutoAugment pipelines
+│   ├── config.py          # Training and data configuration helpers
+│   ├── param_search.py    # Hyperparameter search utilities
+│   ├── run.py             # Training, checkpointing, resuming, and evaluation entrypoint
+│   └── checkpoint/        # Saved PyTorch model checkpoints (.pth)
+├── notebooks/
+│   ├── miniresnet-baseline.ipynb      # Baseline [1,1,1,1] architecture
+│   ├── miniresnet-block-search.ipynb  # Residual blocks-per-layer sweep
+│   ├── miniresnet-sharpness.ipynb     # Image sharpness augmentation ablation
+│   ├── miniresnet-max-pooling.ipynb   # Pooling layer ablation
+│   ├── miniresnet-channels.ipynb      # Channel-width reduction ablation (83.2%)
+│   ├── error_analysis.ipynb           # Per-class confusion and failure analysis
+│   └── plotting.ipynb                 # Training/validation curve visualizations
+├── data/                  # Custom test set, inference CSVs, and training/validation curves
+└── requirements.txt
+```
 
+## License
 
-#### Running Script-based Experiments
-The experiments that are script-based are executed like this:
-1. **Navigate to the `miniresnet` directory**
-    ```
-    cd miniresnet
-    ```
-
-2. **Setup the experiment by editing the code in run.py**  
-    For example, an experiment can be setup like so:
-    ```python
-    ...
-    if __name__ == "__main__":
-        EXPERIMENT = "auto_augment_cifar_10_40_epochs"
-        augment_config = augment_data_auto_config
-        optimizer_config = get_optimizers
-
-        main(EXPERIMENT, augment_config, get_optimizers)
-    ```
-
-3. **Model Saving**  
-    Every few epochs, the model state is saved as a checkpoint with the name of the experiment.
-
-4. **Training from Saved State**  
-    In case training stops unexpectedly, or if you feel the need to train an already trained model for additional epochs, use the `resume` argument in the `main` function defined in [`run.py`](miniresnet/run.py).
-
-    ```python
-    if __name__ == "__main__":
-        EXPERIMENT = "auto_augment_cifar_10_40_epochs_cosine_warmup_resume"
-        augment_config = augment_data_auto_config
-        optimizer_config = get_optimizers_warmup
-
-        main(EXPERIMENT, augment_config, get_optimizers_warmup, resume=True)
-    ```
-
-5. **Model Loading**  
-    To load a saved checkpoint and test it, use the `main_test` function in [`run.py`](miniresnet/run.py).
-
-    ```python
-    if __name__ == "__main__":
-        EXPERIMENT = "auto_augment_cifar_10_40_epochs"
-        augment_config = augment_data_auto_config
-        optimizer_config = get_optimizers
-
-        main_test(
-            EXPERIMENT,
-            augment_config,
-            optimizer_config,
-            resume=True
-        )
-    ```
-
-    
-
-
----
-### Files
-- In `/data` we have all the relevant files for the custom test dataset, our model inferencing results as .csv files, and the .csv files for all of our loss and accuracy curves
-- In `/miniresnet` we have all the main python functions for training the model, loading checkpoints, and preprocessing the data using the data augmentation techniques outlined in our paper
-- In the `/notebooks` path we have the notebooks for all of our experimentation. This includes a search for the number of residual blocks to include per layer (`miniresnet-block-search.ipynb`), the notebook for testing channel reduction (`miniresnet-channels.ipynb`), the notebook for error analysis (`error-analysis.ipynb`), and other notebooks for data augmentation and parameter tuning (`miniresnet-v1 (max pooling).ipynb`/`miniresnet-v1 - updated.ipynb`)
+[MIT](LICENSE)
